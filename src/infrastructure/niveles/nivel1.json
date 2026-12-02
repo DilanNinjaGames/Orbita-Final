@@ -1,0 +1,19 @@
+{
+  "id": "nivel1",
+  "nombre": "Deriva suave",
+  "ancho": 1280,
+  "alto": 720,
+  "inicio": { "x": 120, "y": 360 },
+  "salida": { "x": 1160, "y": 360, "radio": 55 },
+  "fuentes": [
+    { "x": 640, "y": 200, "masa": 900, "tipo": "agujero" }
+  ],
+  "nebulosas": [
+    { "x": 900, "y": 560, "amplitud": 0.02, "sigma": 110 }
+  ],
+  "portales": [],
+  "radioAgujero": 28,
+  "combustibleInicial": 100,
+  "radiacionMaxima": 6,
+  "radioEscudo": 30
+}

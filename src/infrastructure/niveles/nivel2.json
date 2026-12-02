@@ -1,0 +1,30 @@
+{
+  "id": "nivel2",
+  "nombre": "Campo magnético y portal",
+  "ancho": 1280,
+  "alto": 720,
+  "inicio": { "x": 110, "y": 600 },
+  "salida": { "x": 1160, "y": 140, "radio": 50 },
+  "fuentes": [
+    { "x": 500, "y": 420, "masa": 1400, "tipo": "agujero" },
+    { "x": 900, "y": 300, "masa": 900, "tipo": "magnetico" }
+  ],
+  "nebulosas": [
+    { "x": 350, "y": 200, "amplitud": 0.03, "sigma": 120 },
+    { "x": 760, "y": 560, "amplitud": 0.02, "sigma": 90 }
+  ],
+  "portales": [
+    {
+      "x": 640,
+      "y": 200,
+      "gemeloX": 980,
+      "gemeloY": 560,
+      "velocidadMin": 120,
+      "velocidadMax": 300
+    }
+  ],
+  "radioAgujero": 30,
+  "combustibleInicial": 90,
+  "radiacionMaxima": 5,
+  "radioEscudo": 30
+}

@@ -1,0 +1,40 @@
+{
+  "id": "nivel3",
+  "nombre": "Corredor de singularidades",
+  "ancho": 1280,
+  "alto": 720,
+  "inicio": { "x": 100, "y": 360 },
+  "salida": { "x": 1180, "y": 360, "radio": 45 },
+  "fuentes": [
+    { "x": 420, "y": 180, "masa": 1800, "tipo": "agujero" },
+    { "x": 640, "y": 560, "masa": 2000, "tipo": "agujero" },
+    { "x": 880, "y": 260, "masa": 1600, "tipo": "agujero" },
+    { "x": 1050, "y": 620, "masa": 700, "tipo": "magnetico" }
+  ],
+  "nebulosas": [
+    { "x": 300, "y": 600, "amplitud": 0.035, "sigma": 130 },
+    { "x": 980, "y": 420, "amplitud": 0.03, "sigma": 100 }
+  ],
+  "portales": [
+    {
+      "x": 760,
+      "y": 150,
+      "gemeloX": 760,
+      "gemeloY": 620,
+      "velocidadMin": 140,
+      "velocidadMax": 320
+    },
+    {
+      "x": 400,
+      "y": 520,
+      "gemeloX": 1140,
+      "gemeloY": 80,
+      "velocidadMin": 100,
+      "velocidadMax": 300
+    }
+  ],
+  "radioAgujero": 32,
+  "combustibleInicial": 80,
+  "radiacionMaxima": 4.5,
+  "radioEscudo": 26
+}

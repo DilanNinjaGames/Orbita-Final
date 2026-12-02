@@ -1,0 +1,57 @@
+name: Desplegar en GitHub Pages
+
+# En cada push a main: instalar, PROBAR, compilar y publicar.
+# Si una prueba falla, el flujo aborta y NO se despliega.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un despliegue a la vez; los fallidos se cancelan.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Pruebas (si falla, no se despliega)
+        run: npm test
+
+      - name: Compilar
+        run: npm run build
+
+      - name: Preparar artefacto de Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir carpeta dist
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  desplegar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
