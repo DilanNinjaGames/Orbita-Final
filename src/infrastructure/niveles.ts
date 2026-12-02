@@ -9,6 +9,7 @@ import raw1 from './niveles/nivel1.json';
 import raw2 from './niveles/nivel2.json';
 import raw3 from './niveles/nivel3.json';
 import type { Nivel } from '../application/estado.js';
+import { PESOS_POR_DEFECTO, UMBRALES_POR_DEFECTO } from '../application/rango.js';
 
 /** Registros crudos (mismos campos que Nivel). */
 const CRUDOS: unknown[] = [raw1, raw2, raw3];
@@ -48,7 +49,16 @@ export function validarNivel(raw: unknown, indice: number): Nivel {
   requiere('radiacionMaxima', esNumero(r.radiacionMaxima));
   requiere('radioEscudo', esNumero(r.radioEscudo));
   if (fallos.length) throw new Error(`Nivel ${indice}: campos inválidos: ${fallos.join(', ')}`);
-  return r as unknown as Nivel;
+  // Campos de texto y de rango: con defaults si faltan en el JSON.
+  const nivel = r as unknown as Partial<Nivel>;
+  return {
+    ...(r as unknown as Nivel),
+    objetivoFrase: typeof r.objetivoFrase === 'string' ? r.objetivoFrase : 'Lleva la sonda de la Estación A al Portal B',
+    concepto: typeof r.concepto === 'string' ? r.concepto : 'Campo escalar y gradiente',
+    notas: typeof r.notas === 'string' ? r.notas : '',
+    pesosRango: nivel.pesosRango ?? PESOS_POR_DEFECTO,
+    umbralesRango: nivel.umbralesRango ?? UMBRALES_POR_DEFECTO,
+  };
 }
 
 const NIVELES: Nivel[] = CRUDOS.map(validarNivel);

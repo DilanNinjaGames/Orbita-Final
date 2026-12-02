@@ -4,6 +4,8 @@
  * presentación lee y la capa de application muta con `paso()`.
  */
 import type { Fuente, Nebulosa, Punto } from '../domain/calculus/tipos.js';
+import type { FaseJuego } from './fases.js';
+import type { PesosRango, UmbralesRango, ResultadoRango } from './rango.js';
 
 /** Definición de un nivel (la llena infrastructure a partir del JSON). */
 export interface Nivel {
@@ -11,9 +13,9 @@ export interface Nivel {
   nombre: string;
   ancho: number;
   alto: number;
-  /** Posición inicial de la nave. */
+  /** Posición inicial de la nave (A · ESTACIÓN). */
   inicio: Punto;
-  /** Zona de victoria: círculo de salida. */
+  /** Zona de victoria: círculo de salida (B · PORTAL). */
   salida: { x: number; y: number; radio: number };
   fuentes: Fuente[];
   nebulosas: Nebulosa[];
@@ -32,10 +34,20 @@ export interface Nivel {
   /** Máxima radiación acumulada soportada. */
   radiacionMaxima: number;
   radioEscudo: number;
+  /** Texto del briefing (v2). */
+  objetivoFrase: string;
+  concepto: string;
+  notas: string;
+  /** Pesos y umbrales del rango S/A/B/C. */
+  pesosRango: PesosRango;
+  umbralesRango: UmbralesRango;
 }
 
-/** Fases de la partida. */
-export type Fase = 'jugando' | 'ganado' | 'perdido';
+/** Estado del tutorial del nivel 1 (0 = no iniciado, 3 = completo). */
+export interface Tutorial {
+  paso: 0 | 1 | 2 | 3;
+  omitido: boolean;
+}
 
 export interface EstadoNave {
   pos: Punto;
@@ -54,6 +66,9 @@ export interface RutaActiva {
 
 export interface EstadoJuego {
   nivel: Nivel;
+  fase: FaseJuego;
+  /** Pausa dentro de VUELO/LABORATORIO. */
+  pausado: boolean;
   nave: EstadoNave;
   /** Empuje actual del jugador: componentes en [−1, 1]. */
   empuje: Punto;
@@ -63,28 +78,36 @@ export interface EstadoJuego {
   /** Radiación total absorbida. */
   radiacionAcumulada: number;
   ruta: RutaActiva | null;
-  fase: Fase;
-  motivo: string | null;
-  /** Puntos crudos dibujados por el mouse (para vista previa). */
+  /** Resultado de la partida (se llena al TERMINAR). */
+  resultado: (ResultadoRango & { gano: boolean; motivo: string }) | null;
+  /** Puntos crudos de la ruta (polilínea muestreada del editor). */
   rutaDibujada: Punto[] | null;
-  /** True mientras la nave está en el radio de exclusión de una
-   *  singularidad (1/(d²) diverge ahí): la turbulencia daña el escudo. */
+  /** True dentro del radio de exclusión de una singularidad. */
   enZonaInestable: boolean;
+  /** Integral de línea acumulada en vuelo (telemetría). */
+  integralAcumulada: number;
+  tutorial: Tutorial;
+  /** Índice de nivel actual (progresión). */
+  indiceNivel: number;
 }
 
 /** Fábrica del estado inicial de un nivel. */
-export function crearEstado(nivel: Nivel): EstadoJuego {
+export function crearEstado(nivel: Nivel, indiceNivel: number): EstadoJuego {
   return {
     nivel,
+    indiceNivel,
+    fase: 'planificacion',
+    pausado: false,
     nave: { pos: { ...nivel.inicio }, vel: { x: 0, y: 0 } },
     empuje: { x: 0, y: 0 },
     combustible: nivel.combustibleInicial,
     radiacionInstantanea: 0,
     radiacionAcumulada: 0,
     ruta: null,
-    fase: 'jugando',
-    motivo: null,
+    resultado: null,
     rutaDibujada: null,
     enZonaInestable: false,
+    integralAcumulada: 0,
+    tutorial: { paso: 0, omitido: false },
   };
 }

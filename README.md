@@ -19,17 +19,46 @@ npm run preview    # sirve el build
 
 ## Cómo se juega
 
-- **WASD / flechas**: empuje de la nave. La atracción gravitacional es
-  siempre **−∇f** del potencial del nivel: los agujeros negros tiran.
-- **Mouse**: dibuja una ruta. **Enter** la ejecuta (con costo
-  previsto visible antes de ejecutarla), **Esc** la cancela.
-- **R** reinicia el nivel, **E** activa el modo explicación.
-- Ganas al entrar al círculo verde de salida. Pierdes si el
-  combustible (integral de línea de tu ruta) llega a 0, si la
-  radiación (integral triple en el escudo) satura, o si caes al
-  horizonte de un agujero negro.
-- Los **portales** son discontinuidades evitables: entra con la
-  velocidad adecuada y te teletransportas.
+Flujo por fases: **MENÚ → BRIEFING → PLANIFICACIÓN → VUELO → RESULTADO**.
+
+- En el **menú** eliges el nivel (bloqueados hasta superar el anterior), consultas
+  "Cómo jugar" o entras al **Laboratorio**.
+- El **briefing** resume el objetivo, la función del nivel y el concepto
+  de cálculo; nada corre hasta pulsar EMPEZAR.
+- En **planificación** el tiempo está congelado: arrastra los nodos de la
+  ruta (spline Catmull-Rom, equivalente local a Bézier) o dibuja un
+  trazo libre, y mira el costo en vivo (integral de línea) con la ruta
+  coloreada por tramos: verde barato, rojo caro. LANZAR se vuelve
+  advertencia si la ruta cruza un horizonte o supera tu combustible.
+- En **vuelo** la sonda sigue la ruta (ESPACIO pausa, ✋ o ESC toman
+  control manual con WASD/flechas). La atracción gravitacional es
+  siempre **−∇f**.
+- El **resultado** muestra combustible ahorrado, escudo restante y
+  rango S/A/B/C (60% combustible + 40% escudo, configurable por nivel).
+- **E** no está de adorno: el panel de telemetría muestra en vivo
+  f, ∂f/∂x, ∂f/∂y, ‖∇f‖, la integral de línea acumulada y la integral
+  triple del escudo, con tooltips explicando cada símbolo.
+- Pierdes si el combustible llega a 0, la radiación (∭ρdV acumulada)
+  satura, o caes al horizonte de un agujero. La **zona naranja** es una
+  singularidad: el límite 1/(d²) diverge y daña el escudo.
+- Los **portales** (círculo punteado) son discontinuidades evitables:
+  entra con la velocidad indicada para teletransportarte.
+
+### Laboratorio
+
+Modo sin presión: elige un preset de campo (pozo doble, ondas
+magnéticas, anillo de masas, pozo y colina) y ajusta la intensidad
+con el deslizador. Reusa el mismo `construirCampo` del núcleo para
+explorar f(x, y) con mapa de calor, isolíneas y radar.
+
+### Accesibilidad y rendimiento
+
+- Botón ✨ reduce partículas, sacudida y paralaje.
+- Contraste alto en los paneles; botones con `aria-label` y foco visible.
+- Mapa de calor e isolíneas cacheados; telemetría a 10 Hz; partículas
+  con pool fijo; objetivo 60 FPS.
+- Audio sintetizado (Web Audio API) con silencio persistente; solo se
+  activa tras tu primera interacción.
 
 ## Arquitectura por capas (dependencias solo hacia abajo)
 

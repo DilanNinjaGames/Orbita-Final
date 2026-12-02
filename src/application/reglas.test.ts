@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { crearEstado, type EstadoJuego, type Nivel } from './estado.js';
+import { crearEstado, type Nivel } from './estado.js';
 import { evaluarReglas } from './reglas.js';
-import { ejecutar, paso } from './bucle.js';
+import { ejecutar, paso, DT } from './bucle.js';
+import { transicion } from './fases.js';
 
 const nivel: Nivel = {
   id: 'test',
@@ -17,95 +18,118 @@ const nivel: Nivel = {
   combustibleInicial: 100,
   radiacionMaxima: 50,
   radioEscudo: 30,
+  objetivoFrase: 'Llega al Portal B',
+  concepto: 'Gradiente',
+  notas: '',
+  pesosRango: { combustible: 0.6, escudo: 0.4 },
+  umbralesRango: { S: 0.75, A: 0.55, B: 0.35 },
 };
 
 describe('evaluarReglas', () => {
   it('victoria al entrar al círculo de salida', () => {
-    const e = crearEstado(nivel);
+    const e = crearEstado(nivel, 0);
+    e.fase = 'vuelo';
     e.nave.pos = { x: 900, y: 320 };
-    evaluarReglas(e);
-    expect(e.fase).toBe('ganado');
+    expect(evaluarReglas(e).gano).toBe(true);
   });
 
   it('derrota por combustible agotado', () => {
-    const e = crearEstado(nivel);
+    const e = crearEstado(nivel, 0);
     e.combustible = -1;
-    evaluarReglas(e);
-    expect(e.fase).toBe('perdido');
-    expect(e.motivo).toContain('combustible');
+    expect(evaluarReglas(e).gano).toBe(false);
+    expect(evaluarReglas(e).motivo).toContain('combustible');
   });
 
   it('derrota por radiación acumulada', () => {
-    const e = crearEstado(nivel);
+    const e = crearEstado(nivel, 0);
     e.radiacionAcumulada = nivel.radiacionMaxima + 1;
-    evaluarReglas(e);
-    expect(e.fase).toBe('perdido');
-    expect(e.motivo).toContain('radiación');
+    const v = evaluarReglas(e);
+    expect(v.gano).toBe(false);
+    expect(v.motivo).toContain('radiación');
   });
 
   it('derrota al caer al horizonte del agujero negro', () => {
-    const e = crearEstado(nivel);
+    const e = crearEstado(nivel, 0);
     e.nave.pos = { x: 500, y: 320 };
-    evaluarReglas(e);
-    expect(e.fase).toBe('perdido');
-    expect(e.motivo).toContain('agujero');
+    const v = evaluarReglas(e);
+    expect(v.gano).toBe(false);
+    expect(v.motivo).toContain('agujero');
   });
 
-  it('fuera de peligro: sigue jugando', () => {
-    const e = crearEstado(nivel);
-    evaluarReglas(e);
-    expect(e.fase).toBe('jugando');
+  it('fuera de peligro: la partida sigue', () => {
+    const e = crearEstado(nivel, 0);
+    expect(evaluarReglas(e).gano).toBeNull();
   });
 });
 
-describe('bucle con paso fijo', () => {
-  it('el acumulador ejecuta pasos fijos y el estado avanza', () => {
-    const e = crearEstado(nivel);
+describe('bucle: congelamiento por fase', () => {
+  it('en PLANIFICACIÓN no se mueve ni se gasta nada', () => {
+    const e = crearEstado(nivel, 0); // fase inicial: planificacion
     const ac = { restante: 0 };
-    // 10 frames de 1/60 s ⇒ 10 pasos exactos.
+    for (let i = 0; i < 30; i++) ejecutar(e, 1 / 60, ac);
+    expect(e.nave.pos.x).toBe(nivel.inicio.x);
+    expect(e.nave.pos.y).toBe(nivel.inicio.y);
+    expect(e.combustible).toBe(nivel.combustibleInicial);
+    expect(e.radiacionAcumulada).toBe(0);
+  });
+
+  it('en VUELO pausado tampoco avanza', () => {
+    const e = crearEstado(nivel, 0);
+    e.fase = 'vuelo';
+    e.pausado = true;
+    const ac = { restante: 0 };
+    for (let i = 0; i < 30; i++) ejecutar(e, 1 / 60, ac);
+    expect(e.nave.pos.x).toBe(nivel.inicio.x);
+    expect(e.combustible).toBe(nivel.combustibleInicial);
+  });
+
+  it('en VUELO la simulación corre y gasta combustible', () => {
+    const e = crearEstado(nivel, 0);
+    e.fase = 'vuelo';
+    const ac = { restante: 0 };
     for (let i = 0; i < 10; i++) ejecutar(e, 1 / 60, ac);
-    expect(ac.restante).toBeCloseTo(0, 12);
-    // La nave se movió del inicio (el campo la atrae, pero se movió).
-    const d = Math.hypot(e.nave.pos.x - nivel.inicio.x, e.nave.pos.y - nivel.inicio.y);
-    expect(d).toBeGreaterThan(0);
     expect(e.combustible).toBeLessThan(nivel.combustibleInicial);
+    expect(e.nave.pos.x).not.toBe(nivel.inicio.x);
   });
 
-  it('paso no hace nada si la partida terminó', () => {
-    const e: EstadoJuego = crearEstado(nivel);
-    e.fase = 'ganado';
-    const antes = e.combustible;
-    paso(e);
-    expect(e.combustible).toBe(antes);
-  });
-
-  it('caída al agujero tras varios pasos (integración −∇f)', () => {
-    const e = crearEstado(nivel);
+  it('la derrota en vuelo produce resultado y fase resultado', () => {
+    const e = crearEstado(nivel, 0);
+    e.fase = 'vuelo';
     e.combustible = 1000; // para no perder por combustible
-    e.nave.pos = { x: 500, y: 330 }; // rozando el horizonte
-    for (let i = 0; i < 600 && e.fase === 'jugando'; i++) paso(e);
-    expect(e.fase).toBe('perdido');
+    e.nave.pos = { x: 500, y: 330 };
+    for (let i = 0; i < 600 && e.fase === 'vuelo'; i++) paso(e);
+    expect(e.fase).toBe('resultado');
+    expect(e.resultado?.gano).toBe(false);
+    expect(e.resultado?.rango).toBeDefined();
   });
-});
 
-describe('zona inestable (1/(d²) diverge)', () => {
-  it('dentro del radio de exclusión marca el estado y acumula daño', () => {
-    const e = crearEstado(nivel);
-    // radioAgujero = 25 ⇒ zona inestable = 75. A 60 px del centro.
+  it('zona inestable: marca y daña', () => {
+    const e = crearEstado(nivel, 0);
+    e.fase = 'vuelo';
     e.nave.pos = { x: 500 + 60, y: 320 };
-    e.combustible = 100; // para no perder por combustible en 1 paso
+    e.combustible = 100;
     paso(e);
     expect(e.enZonaInestable).toBe(true);
     expect(e.radiacionAcumulada).toBeGreaterThan(0);
   });
 
-  it('fuera del radio de exclusión no hay daño por turbulencia', () => {
-    const e = crearEstado(nivel);
-    e.nave.pos = { x: 500 + 200, y: 320 }; // 200 > 75
+  it('fuera de la zona inestable no hay daño por turbulencia', () => {
+    const e = crearEstado(nivel, 0);
+    e.fase = 'vuelo';
+    e.nave.pos = { x: 500 + 200, y: 320 };
     e.combustible = 100;
     paso(e);
     expect(e.enZonaInestable).toBe(false);
-    // sin nebulosas ⇒ la única radiación sería la turbulencia: 0.
     expect(e.radiacionAcumulada).toBeCloseTo(0, 12);
+  });
+
+  it('DT es el paso fijo 1/60', () => {
+    expect(DT).toBeCloseTo(1 / 60, 12);
+  });
+
+  it('transición LANZAR lleva a vuelo (flujo jugador)', () => {
+    const e = crearEstado(nivel, 0);
+    e.fase = transicion(e.fase, 'LANZAR');
+    expect(e.fase).toBe('vuelo');
   });
 });

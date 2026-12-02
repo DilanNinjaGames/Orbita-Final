@@ -36,5 +36,10 @@
   "radioAgujero": 32,
   "combustibleInicial": 80,
   "radiacionMaxima": 4.5,
-  "radioEscudo": 26
+  "radioEscudo": 26,
+  "objetivoFrase": "Sobrevive al corredor de singularidades y alcanza el Portal B: usa los portales gemelos para saltar zonas caras",
+  "concepto": "Integrales de línea y triples: el costo de la ruta y la radiación del escudo, ambos calculados en vivo",
+  "notas": "Tres agujeros negros y dos nebulosas: planifica con las isolíneas de neón antes de lanzarte.",
+  "pesosRango": { "combustible": 0.6, "escudo": 0.4 },
+  "umbralesRango": { "S": 0.75, "A": 0.55, "B": 0.35 }
 }

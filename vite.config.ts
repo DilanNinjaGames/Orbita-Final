@@ -11,5 +11,11 @@ export default defineConfig({
   base: `/${NOMBRE_REPO}/`,
   build: {
     outDir: 'dist',
+    rollupOptions: {
+      output: {
+        // Three.js en su propio chunk: carga más ordenada.
+        manualChunks: { three: ['three'] },
+      },
+    },
   },
 });

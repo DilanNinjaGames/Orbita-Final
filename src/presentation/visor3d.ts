@@ -6,6 +6,7 @@
  * arrastre manual (sin OrbitControls para no sumar dependencias).
  */
 import * as THREE from 'three';
+import { crearLCG } from '../domain/calculus/triple.js';
 import type { EstadoJuego } from '../application/estado.js';
 
 const TAMANO = 240;
@@ -55,6 +56,31 @@ export function crearVisor3D(): Visor3D {
   );
   escena.add(nave);
 
+  // Partículas verdes: posiciones fijas en la bola (semilla LCG);
+  // la CANTIDAD visible es proporcional a la radiación acumulada.
+  const N_PARTICULAS = 220;
+  const lcg = crearLCG(99);
+  const posiciones = new Float32Array(N_PARTICULAS * 3);
+  for (let i = 0; i < N_PARTICULAS; i++) {
+    const theta = 2 * Math.PI * lcg();
+    const cosPhi = 1 - 2 * lcg();
+    const r = Math.cbrt(lcg()) * 0.95;
+    const sinPhi = Math.sqrt(1 - cosPhi * cosPhi);
+    posiciones[i * 3] = r * sinPhi * Math.cos(theta);
+    posiciones[i * 3 + 1] = r * sinPhi * Math.sin(theta);
+    posiciones[i * 3 + 2] = r * cosPhi;
+  }
+  const geometriaPuntos = new THREE.BufferGeometry();
+  geometriaPuntos.setAttribute('position', new THREE.BufferAttribute(posiciones, 3));
+  const materialPuntos = new THREE.PointsMaterial({
+    color: 0x44ff88,
+    size: 0.045,
+    transparent: true,
+    opacity: 0.9,
+  });
+  const puntos = new THREE.Points(geometriaPuntos, materialPuntos);
+  escena.add(puntos);
+
   escena.add(new THREE.AmbientLight(0xffffff, 0.6));
   const luz = new THREE.DirectionalLight(0xffffff, 1.2);
   luz.position.set(3, 3, 5);
@@ -92,6 +118,11 @@ export function crearVisor3D(): Visor3D {
     const color = new THREE.Color().setHSL(0.33 * (1 - t), 0.9, 0.45);
     material.color.copy(color);
 
+    // Partículas visibles ∝ radiación acumulada / máximo.
+    const proporcion = Math.min(1, estado.radiacionAcumulada / estado.nivel.radiacionMaxima);
+    geometriaPuntos.setDrawRange(0, Math.round(N_PARTICULAS * proporcion));
+    materialPuntos.opacity = 0.35 + 0.55 * proporcion;
+
     if (!arrastrando) angY += 0.004; // rotación automática
     escena.rotation.set(angX, angY, 0);
 
@@ -111,6 +142,8 @@ export function crearVisor3D(): Visor3D {
       material.dispose();
       esfera.geometry.dispose();
       rejilla.geometry.dispose();
+      geometriaPuntos.dispose();
+      materialPuntos.dispose();
       dom.remove();
     },
   };

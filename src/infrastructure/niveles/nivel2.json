@@ -26,5 +26,10 @@
   "radioAgujero": 30,
   "combustibleInicial": 90,
   "radiacionMaxima": 5,
-  "radioEscudo": 30
+  "radioEscudo": 30,
+  "objetivoFrase": "Cruza el sector magnético y usa el Portal (discontinuidad evitable) para llegar a B ahorrando combustible",
+  "concepto": "Límites en varias variables: el portal es una discontinuidad evitable; la zona naranja, una divergencia",
+  "notas": "Entra al portal con velocidad entre 120 y 300 px/s para teletransportarte. Las fuentes magnéticas ondulan el campo suavemente.",
+  "pesosRango": { "combustible": 0.6, "escudo": 0.4 },
+  "umbralesRango": { "S": 0.75, "A": 0.55, "B": 0.35 }
 }

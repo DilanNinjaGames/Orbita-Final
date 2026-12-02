@@ -15,5 +15,10 @@
   "radioAgujero": 28,
   "combustibleInicial": 100,
   "radiacionMaxima": 6,
-  "radioEscudo": 30
+  "radioEscudo": 30,
+  "objetivoFrase": "Lleva la sonda de la Estación A hasta el Portal B sin quedarte sin combustible",
+  "concepto": "Campo escalar f(x, y) y su gradiente: el mapa de calor muestra los niveles de f y el radar sus derivadas parciales",
+  "notas": "Un solo agujero negro te atraerá: observa cómo ‖∇f‖ crece al acercarte. Dibuja la ruta y lánzala cuando el costo te convenza.",
+  "pesosRango": { "combustible": 0.6, "escudo": 0.4 },
+  "umbralesRango": { "S": 0.75, "A": 0.55, "B": 0.35 }
 }
