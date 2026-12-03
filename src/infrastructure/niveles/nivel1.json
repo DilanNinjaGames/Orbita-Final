@@ -3,13 +3,30 @@
   "nombre": "Deriva suave",
   "ancho": 1280,
   "alto": 720,
-  "inicio": { "x": 120, "y": 360 },
-  "salida": { "x": 1160, "y": 360, "radio": 55 },
+  "inicio": {
+    "x": 120,
+    "y": 360
+  },
+  "salida": {
+    "x": 1160,
+    "y": 360,
+    "radio": 55
+  },
   "fuentes": [
-    { "x": 640, "y": 200, "masa": 900, "tipo": "agujero" }
+    {
+      "x": 640,
+      "y": 200,
+      "masa": 900,
+      "tipo": "agujero"
+    }
   ],
   "nebulosas": [
-    { "x": 900, "y": 560, "amplitud": 0.02, "sigma": 110 }
+    {
+      "x": 900,
+      "y": 560,
+      "amplitud": 0.02,
+      "sigma": 110
+    }
   ],
   "portales": [],
   "radioAgujero": 28,
@@ -19,6 +36,19 @@
   "objetivoFrase": "Lleva la sonda de la Estación A hasta el Portal B sin quedarte sin combustible",
   "concepto": "Campo escalar f(x, y) y su gradiente: el mapa de calor muestra los niveles de f y el radar sus derivadas parciales",
   "notas": "Un solo agujero negro te atraerá: observa cómo ‖∇f‖ crece al acercarte. Dibuja la ruta y lánzala cuando el costo te convenza.",
-  "pesosRango": { "combustible": 0.6, "escudo": 0.4 },
-  "umbralesRango": { "S": 0.75, "A": 0.55, "B": 0.35 }
+  "pesosRango": {
+    "combustible": 0.6,
+    "escudo": 0.4
+  },
+  "umbralesRango": {
+    "S": 0.75,
+    "A": 0.55,
+    "B": 0.35
+  },
+  "costo": {
+    "k": 0.02,
+    "c": 0.3,
+    "maxGradiente": 0.2
+  },
+  "escalaDosis": 0.0008
 }

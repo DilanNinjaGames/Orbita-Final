@@ -23,6 +23,8 @@ const nivel: Nivel = {
   notas: '',
   pesosRango: { combustible: 0.6, escudo: 0.4 },
   umbralesRango: { S: 0.75, A: 0.55, B: 0.35 },
+  costo: { k: 0.02, c: 0.3, maxGradiente: 0.2 },
+  escalaDosis: 8e-4,
 };
 
 describe('evaluarReglas', () => {

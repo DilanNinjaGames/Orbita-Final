@@ -3,24 +3,61 @@
   "nombre": "Corredor de singularidades",
   "ancho": 1280,
   "alto": 720,
-  "inicio": { "x": 100, "y": 360 },
-  "salida": { "x": 1180, "y": 360, "radio": 45 },
+  "inicio": {
+    "x": 100,
+    "y": 360
+  },
+  "salida": {
+    "x": 1180,
+    "y": 360,
+    "radio": 45
+  },
   "fuentes": [
-    { "x": 420, "y": 180, "masa": 1800, "tipo": "agujero" },
-    { "x": 640, "y": 560, "masa": 2000, "tipo": "agujero" },
-    { "x": 880, "y": 260, "masa": 1600, "tipo": "agujero" },
-    { "x": 1050, "y": 620, "masa": 700, "tipo": "magnetico" }
+    {
+      "x": 420,
+      "y": 155,
+      "masa": 1800,
+      "tipo": "agujero"
+    },
+    {
+      "x": 640,
+      "y": 575,
+      "masa": 2000,
+      "tipo": "agujero"
+    },
+    {
+      "x": 920,
+      "y": 185,
+      "masa": 1600,
+      "tipo": "agujero"
+    },
+    {
+      "x": 1050,
+      "y": 620,
+      "masa": 700,
+      "tipo": "magnetico"
+    }
   ],
   "nebulosas": [
-    { "x": 300, "y": 600, "amplitud": 0.035, "sigma": 130 },
-    { "x": 980, "y": 420, "amplitud": 0.03, "sigma": 100 }
+    {
+      "x": 280,
+      "y": 630,
+      "amplitud": 0.035,
+      "sigma": 90
+    },
+    {
+      "x": 1050,
+      "y": 95,
+      "amplitud": 0.03,
+      "sigma": 80
+    }
   ],
   "portales": [
     {
       "x": 760,
       "y": 150,
       "gemeloX": 760,
-      "gemeloY": 620,
+      "gemeloY": 580,
       "velocidadMin": 140,
       "velocidadMax": 320
     },
@@ -34,12 +71,25 @@
     }
   ],
   "radioAgujero": 32,
-  "combustibleInicial": 80,
-  "radiacionMaxima": 4.5,
+  "combustibleInicial": 120,
+  "radiacionMaxima": 5,
   "radioEscudo": 26,
   "objetivoFrase": "Sobrevive al corredor de singularidades y alcanza el Portal B: usa los portales gemelos para saltar zonas caras",
   "concepto": "Integrales de línea y triples: el costo de la ruta y la radiación del escudo, ambos calculados en vivo",
   "notas": "Tres agujeros negros y dos nebulosas: planifica con las isolíneas de neón antes de lanzarte.",
-  "pesosRango": { "combustible": 0.6, "escudo": 0.4 },
-  "umbralesRango": { "S": 0.75, "A": 0.55, "B": 0.35 }
+  "pesosRango": {
+    "combustible": 0.6,
+    "escudo": 0.4
+  },
+  "umbralesRango": {
+    "S": 0.75,
+    "A": 0.55,
+    "B": 0.35
+  },
+  "costo": {
+    "k": 0.02,
+    "c": 0.3,
+    "maxGradiente": 0.2
+  },
+  "escalaDosis": 0.0006
 }

@@ -41,6 +41,10 @@ export interface Nivel {
   /** Pesos y umbrales del rango S/A/B/C. */
   pesosRango: PesosRango;
   umbralesRango: UmbralesRango;
+  /** Modelo de costo de la integral de línea (por nivel). */
+  costo: { k: number; c: number; maxGradiente: number };
+  /** Escala dosis: unidades de escudo por (unidad de ∭ρdV · segundo). */
+  escalaDosis: number;
 }
 
 /** Estado del tutorial del nivel 1 (0 = no iniciado, 3 = completo). */

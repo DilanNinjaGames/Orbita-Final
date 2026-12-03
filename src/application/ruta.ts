@@ -1,43 +1,80 @@
 /**
  * Gestión de la ruta dibujada por el jugador.
  *
- * Flujo:
- *   1. El mouse deja una polilínea (puntos crudos).
- *   2. `costoPrevisto` calcula la integral de línea
- *      ∫_C (k + c·‖∇f‖) ds sobre la polilínea (vista previa del HUD),
- *      con trapecio Y Simpson para comparar.
- *   3. `iniciarRuta` parametriza la polilínea (nodos equiespaciados).
- *   4. `avanzarRuta` mueve la nave un paso y descuenta el combustible
- *      proporcional a la porción de arco recorrida, con el mismo
- *      integrando (k + c·‖∇f‖): el gasto real converge a la integral
- *      de línea estimada.
+ * Combustible de una ruta C:
+ *
+ *   Combustible = ∫_C ( k + c·‖∇f(x, y)‖_acotado ) ds
+ *
+ * CLAMP DEL GRADIENTE (fix Bug 1): el ‖∇f‖ que entra al COSTO se
+ * acota a maxGradiente (configurable por nivel). Motivo: cerca de una
+ * singularidad ‖∇f‖ crece sin cota y hace explotar la integral
+ * (medido: 41 unidades/px ⇒ costo 28 567 vs tanque 90). El cálculo
+ * puro del gradiente en domain/calculus NO se modifica: el límite
+ * vive solo en este modelo de costo.
+ *
+ * El consumo real por longitud de arco usa EL MISMO integrando
+ * acotado que la vista previa (trapecio/Simpson), así preview y
+ * gasto real coinciden en unidades y magnitud.
  */
 import { gradiente } from '../domain/calculus/derivadas.js';
-import { integralLineaAmbos, parametrizarRuta } from '../domain/calculus/linea.js';
+import { parametrizarRuta } from '../domain/calculus/linea.js';
 import type { CampoEscalar, Curva2D, Punto } from '../domain/calculus/tipos.js';
-import type { RutaActiva, EstadoNave } from './estado.js';
+import type { Nivel, RutaActiva, EstadoNave } from './estado.js';
 
-/** Costo base por píxel de ruta (k) y peso del gradiente (c). */
-export const K_RUTA = 0.02;
-export const C_RUTA = 6;
+/** Modelo de costo por nivel (k base, c peso, tope del gradiente). */
+export type ModeloCosto = { k: number; c: number; maxGradiente: number };
 
-/** Velocidad de seguimiento de la ruta (px/s). */
+/** Velocidad de seguimiento de la ruta (px/s), constante por arco. */
 export const VEL_RUTA = 190;
 
 /** Número de nodos de la parametrización (par, para Simpson). */
 const NODOS = 240;
 
+/** Gradiente acotado que entra al modelo de costo. */
+export function gradienteCosto(campo: CampoEscalar, x: number, y: number, modelo: ModeloCosto): number {
+  return Math.min(gradiente(campo, x, y, 1).magnitud, modelo.maxGradiente);
+}
+
+/** Integrando k + c·‖∇f‖_acotado en un punto. */
+export function integrando(campo: CampoEscalar, x: number, y: number, modelo: ModeloCosto): number {
+  return modelo.k + modelo.c * gradienteCosto(campo, x, y, modelo);
+}
+
 /**
- * Costo previsto de una polilínea con trapecio y Simpson (HUD).
- * Devuelve null si la polilínea es trivial.
+ * Costo previsto de una polilínea con trapecio y Simpson (HUD/preview).
  */
 export function costoPrevisto(
   campo: CampoEscalar,
   puntosCrudos: Punto[],
+  modelo: ModeloCosto,
 ): { trapecio: number; simpson: number } | null {
   if (puntosCrudos.length < 2) return null;
   const ruta: Curva2D = parametrizarRuta(puntosCrudos, NODOS);
-  return integralLineaAmbos(campo, ruta, { k: K_RUTA, c: C_RUTA, h: 1 });
+  // El "campo" que integra la regla numérica es el PROPIO integrando
+  // acotado: así la vista previa usa exactamente el mismo modelo de
+  // costo que el consumo real de avanzarRuta.
+  return integralDirecta((x, y) => integrando(campo, x, y, modelo), ruta);
+}
+
+/** Integral del integrando-constante-por-punto sobre la ruta (trapecio + Simpson). */
+function integralDirecta(f: CampoEscalar, ruta: Curva2D): { trapecio: number; simpson: number } {
+  const g = ruta.puntos.map((p) => f(p.x, p.y));
+  const n = ruta.puntos.length - 1;
+  if (n === 0) return { trapecio: 0, simpson: 0 };
+  const ds = ruta.longitud / n;
+  // Trapecio.
+  let trapecio = 0;
+  for (let i = 0; i < n; i++) trapecio += ((g[i] + g[i + 1]) / 2) * ds;
+  // Simpson 1/3 (n par; último tramo por trapecio si es impar).
+  let m = n % 2 === 0 ? n : n - 1;
+  let simpson = 0;
+  if (m > 0) {
+    let suma = g[0] + g[m];
+    for (let i = 1; i < m; i++) suma += i % 2 === 1 ? 4 * g[i] : 2 * g[i];
+    simpson = (ds / 3) * suma;
+  }
+  if (m < n) simpson += ((g[n - 1] + g[n]) / 2) * ds;
+  return { trapecio, simpson };
 }
 
 /**
@@ -61,16 +98,17 @@ export function iniciarRuta(puntosCrudos: Punto[], desde: Punto): RutaActiva | n
 }
 
 /**
- * Avanza la nave un paso siguiendo la ruta activa. Devuelve la nave
- * nueva, la ruta restante (null al terminar) y el combustible gastado
- * en el paso: gasto = (k + c·‖∇f(pos)‖)·longitudRecorrida, el mismo
- * integrando de la integral de línea, evaluado en vivo.
+ * Avanza la nave un paso siguiendo la ruta a VELOCIDAD CONSTANTE por
+ * longitud de arco (el campo gravitacional NO afecta el movimiento
+ * durante la ruta: solo el costo). Gasto del paso = integrando
+ * acotado · longitud recorrida: el mismo de la vista previa.
  */
 export function avanzarRuta(
   campo: CampoEscalar,
   ruta: RutaActiva,
   nave: EstadoNave,
   dt: number,
+  modelo: ModeloCosto,
 ): { nave: EstadoNave; ruta: RutaActiva | null; combustibleGastado: number } {
   const objetivo = ruta.puntos[ruta.objetivo];
   if (!objetivo) return { nave, ruta: null, combustibleGastado: 0 };
@@ -80,8 +118,7 @@ export function avanzarRuta(
   const dist = Math.hypot(dx, dy);
   const avance = Math.min(ruta.velocidad * dt, dist || ruta.velocidad * dt);
 
-  const m = gradiente(campo, nave.pos.x, nave.pos.y, 1).magnitud;
-  const gasto = (K_RUTA + C_RUTA * m) * avance;
+  const gasto = integrando(campo, nave.pos.x, nave.pos.y, modelo) * avance;
 
   const nuevaNave: EstadoNave = { pos: { ...nave.pos }, vel: { ...nave.vel } };
 
@@ -102,4 +139,9 @@ export function avanzarRuta(
   nuevaNave.pos = { x: nave.pos.x + ux * avance, y: nave.pos.y + uy * avance };
   nuevaNave.vel = { x: ux * ruta.velocidad, y: uy * ruta.velocidad };
   return { nave: nuevaNave, ruta, combustibleGastado: gasto };
+}
+
+/** Modelo de costo del nivel (helper). */
+export function modeloDeNivel(nivel: Nivel): ModeloCosto {
+  return nivel.costo;
 }

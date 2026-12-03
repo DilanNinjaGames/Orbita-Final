@@ -11,6 +11,11 @@ import raw3 from './niveles/nivel3.json';
 import type { Nivel } from '../application/estado.js';
 import { PESOS_POR_DEFECTO, UMBRALES_POR_DEFECTO } from '../application/rango.js';
 
+/** Defaults del modelo de costo (Bug 1: gradiente acotado). */
+export const COSTO_POR_DEFECTO = { k: 0.02, c: 0.3, maxGradiente: 0.2 };
+/** Default de escala de dosis (Bug 3). */
+export const ESCALA_DOSIS_POR_DEFECTO = 7e-4;
+
 /** Registros crudos (mismos campos que Nivel). */
 const CRUDOS: unknown[] = [raw1, raw2, raw3];
 
@@ -58,6 +63,8 @@ export function validarNivel(raw: unknown, indice: number): Nivel {
     notas: typeof r.notas === 'string' ? r.notas : '',
     pesosRango: nivel.pesosRango ?? PESOS_POR_DEFECTO,
     umbralesRango: nivel.umbralesRango ?? UMBRALES_POR_DEFECTO,
+    costo: nivel.costo ?? COSTO_POR_DEFECTO,
+    escalaDosis: nivel.escalaDosis ?? ESCALA_DOSIS_POR_DEFECTO,
   };
 }
 

@@ -10,7 +10,7 @@ import { construirCampo } from '../domain/calculus/campo.js';
 import { construirDensidad, radiacionMonteCarlo, radiacionRiemann } from '../domain/calculus/triple.js';
 import { simula, transicion } from './fases.js';
 import { pasoNave } from './fisica.js';
-import { avanzarRuta } from './ruta.js';
+import { avanzarRuta, modeloDeNivel } from './ruta.js';
 import { evaluarReglas, construirResultado } from './reglas.js';
 import type { EstadoJuego } from './estado.js';
 
@@ -34,9 +34,12 @@ export function paso(estado: EstadoJuego): void {
   const densidad = construirDensidad(nivel.nebulosas);
 
   // 1. Movimiento: empuje del teclado o seguimiento de la ruta.
+  //    En ruta: velocidad CONSTANTE por longitud de arco; el campo
+  //    gravitacional NO mueve la nave, solo encarece el combustible.
   let nave = estado.nave;
+  const modelo = modeloDeNivel(nivel);
   if (estado.fase === 'vuelo' && estado.ruta) {
-    const { nave: naveRuta, ruta, combustibleGastado } = avanzarRuta(campo, estado.ruta, nave, DT);
+    const { nave: naveRuta, ruta, combustibleGastado } = avanzarRuta(campo, estado.ruta, nave, DT, modelo);
     nave = naveRuta;
     estado.ruta = ruta;
     estado.combustible -= combustibleGastado;
@@ -51,14 +54,17 @@ export function paso(estado: EstadoJuego): void {
   }
   estado.nave = nave;
 
-  // 2. Radiación: integral triple del escudo + acumulación temporal.
-  const rad = radiacionRiemann(densidad, nave.pos.x, nave.pos.y, 0, nivel.radioEscudo, {
+  // 2. Radiación: integral triple del escudo ESCALADA a unidades de
+  //    escudo (fix Bug 3: ρ0·V estaba 3 órdenes por encima del máximo).
+  //    Dosis/s = escalaDosis · ∭ρdV; acumulación con DT fijo
+  //    (independiente de los FPS).
+  const radBruta = radiacionRiemann(densidad, nave.pos.x, nave.pos.y, 0, nivel.radioEscudo, {
     nr: 8,
     nTheta: 12,
     nPhi: 12,
   });
-  estado.radiacionInstantanea = rad;
-  estado.radiacionAcumulada += rad * DT;
+  estado.radiacionInstantanea = nivel.escalaDosis * radBruta;
+  estado.radiacionAcumulada += estado.radiacionInstantanea * DT;
 
   // 3. ZONA INESTABLE: daño dentro del radio de exclusión.
   const radioInestable = RADIO_ZONA_INESTABLE(nivel.radioAgujero);

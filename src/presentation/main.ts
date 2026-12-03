@@ -7,7 +7,7 @@
 import { ejecutar } from '../application/bucle.js';
 import { crearEstado, type EstadoJuego, type Nivel } from '../application/estado.js';
 import { transicion, muestraMundo, type FaseJuego } from '../application/fases.js';
-import { costoPrevisto, iniciarRuta, K_RUTA, C_RUTA } from '../application/ruta.js';
+import { costoPrevisto, iniciarRuta, integrando, modeloDeNivel } from '../application/ruta.js';
 import { gradiente } from '../domain/calculus/derivadas.js';
 import { muestrearMalla } from '../domain/calculus/campo.js';
 import type { CampoEscalar, Punto } from '../domain/calculus/tipos.js';
@@ -61,6 +61,8 @@ function nivelLaboratorio(presetId: string, intensidad: number): Nivel {
     notas: '',
     pesosRango: { combustible: 0.6, escudo: 0.4 },
     umbralesRango: { S: 0.75, A: 0.55, B: 0.35 },
+    costo: { k: 0.02, c: 0.3, maxGradiente: 0.2 },
+    escalaDosis: 7e-4,
   };
 }
 
@@ -146,6 +148,7 @@ let faseActual: FaseJuego = 'menu';
 
 function irMenu(): void {
   if (C) C.visor.dispose();
+  AUDIO.alCambiarFase('menu', false); // silencia todo al salir
   cerrarPantallaCompleta();
   ocultarOverlay();
   lateral.innerHTML = '';
@@ -457,8 +460,10 @@ function aMundo(e: PointerEvent): Punto {
 
 // ---------------------------------------------------------------- Render
 
+/** Integrandos por punto (para colorear la ruta por consumo). */
 function integrandosPorPunto(campo: CampoEscalar, puntos: Punto[]): number[] {
-  return puntos.map((p) => K_RUTA + C_RUTA * gradiente(campo, p.x, p.y, 1).magnitud);
+  const modelo = modeloDeNivel(C!.nivel);
+  return puntos.map((p) => integrando(campo, p.x, p.y, modelo));
 }
 
 function terciles(valores: number[]): number[] {
@@ -758,7 +763,7 @@ function alertaActiva(): string | null {
 function lanzarAdvertencia(): void {
   if (!C || !C.rutaDibujada) return;
   const nivel = C.nivel;
-  const costo = costoPrevisto(C.campo, C.rutaDibujada);
+  const costo = costoPrevisto(C.campo, C.rutaDibujada, modeloDeNivel(C.nivel));
   const btn = overlay.querySelector('#btn-lanzar') as HTMLElement | null;
   const aviso = overlay.querySelector('#aviso-lanzar') as HTMLElement | null;
   if (!btn || !aviso) return;
@@ -806,6 +811,7 @@ function frame(tms: number): void {
     const v = Math.hypot(C.estado.nave.vel.x, C.estado.nave.vel.y);
     AUDIO.motor(v);
     AUDIO.alarma(C.estado.enZonaInestable);
+    AUDIO.alCambiarFase(faseActual, C.estado.pausado);
     C.camara.actualizar(C.estado, dt);
 
     // ¿Resultado?
@@ -845,6 +851,7 @@ function actualizarTutorial(): void {
 function finalizar(estado: EstadoJuego): void {
   if (!C) return;
   faseActual = 'resultado';
+  AUDIO.alCambiarFase('resultado', false); // detiene motor, alarma, intervalos
   const res = estado.resultado!;
   const pos = estado.nave.pos;
   if (res.gano) {
