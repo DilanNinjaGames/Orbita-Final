@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest';
 import { construirCampo } from './domain/calculus/campo.js';
 import { crearEstado } from './application/estado.js';
-import { costoPrevisto, iniciarRuta, modeloDeNivel } from './application/ruta.js';
+import { costoPrevisto, iniciarRuta } from './application/ruta.js';
 import { paso } from './application/bucle.js';
 import { advertenciaRuta } from './application/reglas.js';
 import { cargarNivel, rutaReferencia } from './infrastructure/niveles.js';
