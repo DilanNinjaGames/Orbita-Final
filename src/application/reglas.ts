@@ -22,6 +22,14 @@ export function evaluarReglas(estado: EstadoJuego): Veredicto {
   const nivel = estado.nivel;
   const p = estado.nave.pos;
 
+  // Victoria PRIMERO: si la nave llegó a B, gana aunque el combustible
+  // sea 0 exactamente en ese último paso (la derrota por combustible no
+  // debe cancelar una victoria simultánea).
+  const s = nivel.salida;
+  if (Math.hypot(p.x - s.x, p.y - s.y) < s.radio) {
+    return { gano: true, motivo: '¡Llegaste al Portal!' };
+  }
+
   // 1. Colisión con horizonte de agujero negro.
   for (const fuente of nivel.fuentes) {
     if (fuente.tipo !== 'agujero' || fuente.masa <= 0) continue;
@@ -48,12 +56,6 @@ export function evaluarReglas(estado: EstadoJuego): Veredicto {
   // 4. Escudo saturado.
   if (estado.radiacionAcumulada > nivel.radiacionMaxima) {
     return { gano: false, motivo: 'El escudo saturó de radiación' };
-  }
-
-  // Victoria: zona de salida.
-  const s = nivel.salida;
-  if (Math.hypot(p.x - s.x, p.y - s.y) < s.radio) {
-    return { gano: true, motivo: '¡Llegaste al Portal!' };
   }
 
   return { gano: null, motivo: '' };

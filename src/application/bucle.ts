@@ -41,12 +41,23 @@ export function paso(estado: EstadoJuego): void {
   if (estado.fase === 'vuelo' && estado.ruta) {
     const { nave: naveRuta, ruta, combustibleGastado } = avanzarRuta(campo, estado.ruta, nave, DT, modelo);
     nave = naveRuta;
+    const rutaTerminoAhora = ruta === null; // la ruta acaba de completarse
     estado.ruta = ruta;
     estado.combustible -= combustibleGastado;
-    // Integral de línea acumulada (telemetría): el gasto ES la
-    // integral evaluada en vivo, se acumula la misma cantidad.
     estado.integralAcumulada += combustibleGastado;
     estado.empuje = { x: 0, y: 0 };
+    estado.nave = nave;
+
+    // Cuando la ruta termina, evaluar victoria inmediatamente antes de
+    // que el siguiente frame entre en vuelo manual y descuente combustible.
+    if (rutaTerminoAhora) {
+      const veredicto = evaluarReglas(estado);
+      if (veredicto.gano !== null) {
+        estado.resultado = construirResultado(estado, veredicto.gano, veredicto.motivo);
+        estado.fase = transicion(estado.fase, 'TERMINAR');
+        return;
+      }
+    }
   } else {
     nave = pasoNave(campo, nave, estado.empuje, DT);
     // Vuelo manual: gasto base por segundo (la ruta gasta su integral).

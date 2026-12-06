@@ -3,49 +3,123 @@
   "nombre": "La trampa central",
   "ancho": 1280,
   "alto": 720,
-  "inicio": { "x": 100, "y": 360 },
-  "salida": { "x": 1180, "y": 360, "radio": 45 },
+  "inicio": {
+    "x": 100,
+    "y": 360
+  },
+  "salida": {
+    "x": 1180,
+    "y": 360,
+    "radio": 45
+  },
   "fuentes": [
-    { "x": 640,  "y": 360, "masa": 2200, "tipo": "agujero" },
-    { "x": 320,  "y": 190, "masa": 1600, "tipo": "agujero" },
-    { "x": 420,  "y": 540, "masa": 1800, "tipo": "agujero" },
-    { "x": 960,  "y": 190, "masa": 1700, "tipo": "agujero" },
-    { "x": 640,  "y": 100, "masa": 700,  "tipo": "magnetico" }
+    {
+      "x": 640,
+      "y": 360,
+      "masa": 2200,
+      "tipo": "agujero"
+    },
+    {
+      "x": 260,
+      "y": 130,
+      "masa": 1600,
+      "tipo": "agujero"
+    },
+    {
+      "x": 420,
+      "y": 540,
+      "masa": 1800,
+      "tipo": "agujero"
+    },
+    {
+      "x": 1020,
+      "y": 140,
+      "masa": 1700,
+      "tipo": "agujero"
+    },
+    {
+      "x": 640,
+      "y": 100,
+      "masa": 700,
+      "tipo": "magnetico"
+    }
   ],
   "nebulosas": [
-    { "x": 640, "y": 580, "amplitud": 0.035, "sigma": 95 },
-    { "x": 640, "y": 140, "amplitud": 0.025, "sigma": 80 }
+    {
+      "x": 640,
+      "y": 580,
+      "amplitud": 0.035,
+      "sigma": 95
+    },
+    {
+      "x": 640,
+      "y": 140,
+      "amplitud": 0.025,
+      "sigma": 80
+    }
   ],
   "portales": [
     {
-      "x": 760,  "y": 150,
-      "gemeloX": 760, "gemeloY": 580,
-      "velocidadMin": 140, "velocidadMax": 320
+      "x": 760,
+      "y": 150,
+      "gemeloX": 760,
+      "gemeloY": 580,
+      "velocidadMin": 140,
+      "velocidadMax": 320
     },
     {
-      "x": 400,  "y": 520,
-      "gemeloX": 1140, "gemeloY": 80,
-      "velocidadMin": 100, "velocidadMax": 300
+      "x": 400,
+      "y": 520,
+      "gemeloX": 1140,
+      "gemeloY": 80,
+      "velocidadMin": 100,
+      "velocidadMax": 300
     }
   ],
   "rocas": [],
   "radioAgujero": 32,
-  "combustibleInicial": 130,
+  "combustibleInicial": 220,
   "radiacionMaxima": 5,
   "radioEscudo": 26,
   "maxNodosControl": 7,
   "rutaReferencia": [
-    { "x": 100,  "y": 360 },
-    { "x": 350,  "y": 200 },
-    { "x": 640,  "y": 160 },
-    { "x": 950,  "y": 210 },
-    { "x": 1180, "y": 360 }
+    {
+      "x": 100,
+      "y": 360
+    },
+    {
+      "x": 350,
+      "y": 195
+    },
+    {
+      "x": 640,
+      "y": 120
+    },
+    {
+      "x": 950,
+      "y": 195
+    },
+    {
+      "x": 1180,
+      "y": 360
+    }
   ],
   "objetivoFrase": "Un agujero negro bloquea el camino directo; elige: rodear por arriba (caro) o por abajo (radiación)",
   "concepto": "Integral triple del escudo vs integral de línea del costo: la decisión de ruta es un trade-off entre dos integrales",
   "notas": "El agujero central está sobre la recta A→B: imposible ir recto. Rodear por arriba cuesta más combustible pero evita la nebulosa inferior.",
-  "pesosRango": { "combustible": 0.6, "escudo": 0.4 },
-  "umbralesRango": { "S": 0.65, "A": 0.45, "B": 0.28 },
-  "costo": { "k": 0.02, "c": 0.3, "maxGradiente": 0.2 },
-  "escalaDosis": 6e-4
+  "pesosRango": {
+    "combustible": 0.6,
+    "escudo": 0.4
+  },
+  "umbralesRango": {
+    "S": 0.65,
+    "A": 0.45,
+    "B": 0.28
+  },
+  "costo": {
+    "k": 0.02,
+    "c": 0.3,
+    "maxGradiente": 0.2
+  },
+  "escalaDosis": 0.0006
 }

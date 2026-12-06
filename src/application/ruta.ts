@@ -133,7 +133,6 @@ export function avanzarRuta(
       combustibleGastado: gasto,
     };
   }
-
   const ux = dx / dist;
   const uy = dy / dist;
   nuevaNave.pos = { x: nave.pos.x + ux * avance, y: nave.pos.y + uy * avance };
