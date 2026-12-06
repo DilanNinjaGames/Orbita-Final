@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
  * GitHub Pages sirve el sitio en https://<usuario>.github.io/<NOMBRE_REPO>/,
  * por eso Vite necesita `base` para que los assets se resuelvan bien.
  */
-const NOMBRE_REPO = 'orbita-final';
+const NOMBRE_REPO = 'Orbita-Final';
 
 export default defineConfig({
   base: `/${NOMBRE_REPO}/`,
