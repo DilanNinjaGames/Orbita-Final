@@ -7,6 +7,38 @@ import type { Fuente, Nebulosa, Punto } from '../domain/calculus/tipos.js';
 import type { FaseJuego } from './fases.js';
 import type { PesosRango, UmbralesRango, ResultadoRango } from './rango.js';
 
+/**
+ * Roca (asteroide) con forma procedural.
+ * Puede estar fija o en órbita circular lenta.
+ */
+export interface Roca {
+  id: string;
+  x: number;
+  y: number;
+  radioColision: number;
+  radioInfluencia: number;
+  /** Órbita circular opcional. Si está ausente, la roca es fija. */
+  orbita?: {
+    cx: number;
+    cy: number;
+    radio: number;
+    /** Velocidad angular en rad/s. Negativo = sentido horario. */
+    velocidadAngular: number;
+    /** Fase inicial en radianes. */
+    fase0: number;
+  };
+}
+
+/** Posición actual de una roca en el tiempo t (segundos). */
+export function posRoca(roca: Roca, t: number): Punto {
+  if (!roca.orbita) return { x: roca.x, y: roca.y };
+  const { cx, cy, radio, velocidadAngular, fase0 } = roca.orbita;
+  return {
+    x: cx + radio * Math.cos(velocidadAngular * t + fase0),
+    y: cy + radio * Math.sin(velocidadAngular * t + fase0),
+  };
+}
+
 /** Definición de un nivel (la llena infrastructure a partir del JSON). */
 export interface Nivel {
   id: string;
@@ -45,6 +77,10 @@ export interface Nivel {
   costo: { k: number; c: number; maxGradiente: number };
   /** Escala dosis: unidades de escudo por (unidad de ∭ρdV · segundo). */
   escalaDosis: number;
+  /** Rocas (asteroides) del nivel. Default [] si no viene en el JSON. */
+  rocas: Roca[];
+  /** Número máximo de nodos de control en el editor Catmull-Rom. */
+  maxNodosControl: number;
 }
 
 /** Estado del tutorial del nivel 1 (0 = no iniciado, 3 = completo). */
@@ -90,6 +126,8 @@ export interface EstadoJuego {
   enZonaInestable: boolean;
   /** Integral de línea acumulada en vuelo (telemetría). */
   integralAcumulada: number;
+  /** Tiempo de vuelo (segundos desde LANZAR), para posición de rocas orbitales. */
+  tiempoVuelo: number;
   tutorial: Tutorial;
   /** Índice de nivel actual (progresión). */
   indiceNivel: number;
@@ -112,6 +150,7 @@ export function crearEstado(nivel: Nivel, indiceNivel: number): EstadoJuego {
     rutaDibujada: null,
     enZonaInestable: false,
     integralAcumulada: 0,
+    tiempoVuelo: 0,
     tutorial: { paso: 0, omitido: false },
   };
 }

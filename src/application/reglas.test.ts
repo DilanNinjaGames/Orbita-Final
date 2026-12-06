@@ -25,6 +25,8 @@ const nivel: Nivel = {
   umbralesRango: { S: 0.75, A: 0.55, B: 0.35 },
   costo: { k: 0.02, c: 0.3, maxGradiente: 0.2 },
   escalaDosis: 8e-4,
+  rocas: [],
+  maxNodosControl: 6,
 };
 
 describe('evaluarReglas', () => {

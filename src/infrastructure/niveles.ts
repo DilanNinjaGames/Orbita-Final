@@ -8,7 +8,7 @@
 import raw1 from './niveles/nivel1.json';
 import raw2 from './niveles/nivel2.json';
 import raw3 from './niveles/nivel3.json';
-import type { Nivel } from '../application/estado.js';
+import type { Nivel, Roca } from '../application/estado.js';
 import { PESOS_POR_DEFECTO, UMBRALES_POR_DEFECTO } from '../application/rango.js';
 
 /** Defaults del modelo de costo (Bug 1: gradiente acotado). */
@@ -65,6 +65,8 @@ export function validarNivel(raw: unknown, indice: number): Nivel {
     umbralesRango: nivel.umbralesRango ?? UMBRALES_POR_DEFECTO,
     costo: nivel.costo ?? COSTO_POR_DEFECTO,
     escalaDosis: nivel.escalaDosis ?? ESCALA_DOSIS_POR_DEFECTO,
+    rocas: Array.isArray(r.rocas) ? (r.rocas as Roca[]) : [],
+    maxNodosControl: esNumero(r.maxNodosControl) ? (r.maxNodosControl as number) : 6,
   };
 }
 
@@ -79,4 +81,16 @@ export function listarNiveles(): readonly Nivel[] {
 export function cargarNivel(indice: number): Nivel {
   if (indice < 0 || indice >= NIVELES.length) throw new Error(`No existe el nivel ${indice}`);
   return NIVELES[indice];
+}
+
+/**
+ * Ruta de referencia del nivel (nodos Catmull-Rom guardados en el JSON).
+ * Devuelve null si el nivel no tiene rutaReferencia.
+ */
+export function rutaReferencia(indice: number): { x: number; y: number }[] | null {
+  const raw = CRUDOS[indice] as Record<string, unknown> | undefined;
+  if (!raw) return null;
+  const ref = raw['rutaReferencia'];
+  if (!Array.isArray(ref)) return null;
+  return ref as { x: number; y: number }[];
 }

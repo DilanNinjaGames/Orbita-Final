@@ -1,75 +1,86 @@
 {
   "id": "nivel2",
-  "nombre": "Campo magnético y portal",
+  "nombre": "El cinturón de rocas",
   "ancho": 1280,
   "alto": 720,
-  "inicio": {
-    "x": 110,
-    "y": 600
-  },
-  "salida": {
-    "x": 1160,
-    "y": 140,
-    "radio": 50
-  },
+  "inicio": { "x": 110, "y": 600 },
+  "salida": { "x": 1160, "y": 140, "radio": 50 },
   "fuentes": [
-    {
-      "x": 500,
-      "y": 540,
-      "masa": 1400,
-      "tipo": "agujero"
-    },
-    {
-      "x": 900,
-      "y": 300,
-      "masa": 900,
-      "tipo": "magnetico"
-    }
+    { "x": 500, "y": 540, "masa": 1400, "tipo": "agujero" },
+    { "x": 900, "y": 300, "masa": 900, "tipo": "magnetico" },
+    { "x": 350, "y": 490, "masa": 150, "tipo": "roca", "sigma": 70 },
+    { "x": 560, "y": 384, "masa": 150, "tipo": "roca", "sigma": 70 },
+    { "x": 420, "y": 550, "masa": 120, "tipo": "roca", "sigma": 65 },
+    { "x": 680, "y": 310, "masa": 130, "tipo": "roca", "sigma": 68 },
+    { "x": 820, "y": 265, "masa": 110, "tipo": "roca", "sigma": 60 },
+    { "x": 950, "y": 220, "masa": 100, "tipo": "roca", "sigma": 58 }
   ],
   "nebulosas": [
-    {
-      "x": 350,
-      "y": 200,
-      "amplitud": 0.03,
-      "sigma": 120
-    },
-    {
-      "x": 760,
-      "y": 560,
-      "amplitud": 0.02,
-      "sigma": 90
-    }
+    { "x": 350,  "y": 200, "amplitud": 0.03, "sigma": 120 },
+    { "x": 760,  "y": 560, "amplitud": 0.02, "sigma": 90  }
   ],
   "portales": [
     {
-      "x": 640,
-      "y": 200,
-      "gemeloX": 980,
-      "gemeloY": 560,
-      "velocidadMin": 120,
-      "velocidadMax": 300
+      "x": 640, "y": 200,
+      "gemeloX": 980, "gemeloY": 560,
+      "velocidadMin": 120, "velocidadMax": 300
+    }
+  ],
+  "rocas": [
+    {
+      "id": "r1",
+      "x": 350, "y": 490,
+      "radioColision": 32, "radioInfluencia": 90
+    },
+    {
+      "id": "r2",
+      "x": 560, "y": 384,
+      "radioColision": 28, "radioInfluencia": 80
+    },
+    {
+      "id": "r3",
+      "x": 420, "y": 510,
+      "radioColision": 25, "radioInfluencia": 75,
+      "orbita": { "cx": 420, "cy": 510, "radio": 45,
+                  "velocidadAngular": 0.18, "fase0": 0.0 }
+    },
+    {
+      "id": "r4",
+      "x": 680, "y": 355,
+      "radioColision": 30, "radioInfluencia": 85,
+      "orbita": { "cx": 680, "cy": 355, "radio": 55,
+                  "velocidadAngular": -0.14, "fase0": 1.57 }
+    },
+    {
+      "id": "r5",
+      "x": 820, "y": 265,
+      "radioColision": 26, "radioInfluencia": 78
+    },
+    {
+      "id": "r6",
+      "x": 950, "y": 265,
+      "radioColision": 24, "radioInfluencia": 72,
+      "orbita": { "cx": 950, "cy": 265, "radio": 48,
+                  "velocidadAngular": 0.22, "fase0": 3.14 }
     }
   ],
   "radioAgujero": 30,
   "combustibleInicial": 110,
   "radiacionMaxima": 5,
   "radioEscudo": 30,
-  "objetivoFrase": "Cruza el sector magnético y usa el Portal (discontinuidad evitable) para llegar a B ahorrando combustible",
-  "concepto": "Límites en varias variables: el portal es una discontinuidad evitable; la zona naranja, una divergencia",
-  "notas": "Entra al portal con velocidad entre 120 y 300 px/s para teletransportarte. Las fuentes magnéticas ondulan el campo suavemente.",
-  "pesosRango": {
-    "combustible": 0.6,
-    "escudo": 0.4
-  },
-  "umbralesRango": {
-    "S": 0.75,
-    "A": 0.55,
-    "B": 0.35
-  },
-  "costo": {
-    "k": 0.02,
-    "c": 0.3,
-    "maxGradiente": 0.2
-  },
-  "escalaDosis": 0.0005
+  "maxNodosControl": 6,
+  "objetivoFrase": "Esquiva el cinturón de asteroides y usa el Portal para llegar a B: cada roca eleva el campo f y encarece tu ruta",
+  "concepto": "Integral de línea: las colinas gaussianas de las rocas aumentan ‖∇f‖ y por tanto el costo ∫(k+c·‖∇f‖)ds",
+  "notas": "Las rocas r3, r4 y r6 orbitan lentamente. La ruta recta choca con r1 y r2. Curva los nodos para esquivarlas por arriba.",
+  "rutaReferencia": [
+    { "x": 110, "y": 600 },
+    { "x": 370, "y": 470 },
+    { "x": 600, "y": 290 },
+    { "x": 900, "y": 180 },
+    { "x": 1160, "y": 140 }
+  ],
+  "pesosRango": { "combustible": 0.6, "escudo": 0.4 },
+  "umbralesRango": { "S": 0.65, "A": 0.45, "B": 0.28 },
+  "costo": { "k": 0.02, "c": 0.3, "maxGradiente": 0.2 },
+  "escalaDosis": 5e-4
 }

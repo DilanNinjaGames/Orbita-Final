@@ -8,6 +8,7 @@ import { ejecutar } from '../application/bucle.js';
 import { crearEstado, type EstadoJuego, type Nivel } from '../application/estado.js';
 import { transicion, muestraMundo, type FaseJuego } from '../application/fases.js';
 import { costoPrevisto, iniciarRuta, integrando, modeloDeNivel } from '../application/ruta.js';
+import { advertenciaRuta } from '../application/reglas.js';
 import { gradiente } from '../domain/calculus/derivadas.js';
 import { muestrearMalla } from '../domain/calculus/campo.js';
 import type { CampoEscalar, Punto } from '../domain/calculus/tipos.js';
@@ -24,6 +25,7 @@ import { crearAudio } from './audio.js';
 /** Audio singleton: funciona también desde el menú (sin partida). */
 const AUDIO = crearAudio();
 import { crearRutaEditor } from './rutaEditor.js';
+import { dibujarRocas } from './rocas.js';
 import { crearVisor3D } from './visor3d.js';
 import { crearHud, telemetriaDe } from './hud.js';
 import {
@@ -63,6 +65,8 @@ function nivelLaboratorio(presetId: string, intensidad: number): Nivel {
     umbralesRango: { S: 0.75, A: 0.55, B: 0.35 },
     costo: { k: 0.02, c: 0.3, maxGradiente: 0.2 },
     escalaDosis: 7e-4,
+    rocas: [],
+    maxNodosControl: 6,
   };
 }
 
@@ -206,12 +210,17 @@ function irPlanificacion(nivel: Nivel, indice: number): void {
     estrellas: crearEstrellas(indice * 1000 + 7, reducirEfectos),
     particulas: crearParticulas(reducirEfectos),
     camara: crearCamara(reducirEfectos),
-    editor: crearRutaEditor(nivel.inicio, { x: nivel.salida.x, y: nivel.salida.y }, (puntos) => {
-      C!.rutaDibujada = puntos.length >= 2 ? puntos : null;
-      if (C!.estado?.tutorial && !C!.estado.tutorial.omitido && C!.estado.tutorial.paso === 0) {
-        C!.estado.tutorial.paso = 1; // arrastró los nodos
-      }
-    }),
+    editor: crearRutaEditor(
+      nivel.inicio,
+      { x: nivel.salida.x, y: nivel.salida.y },
+      (puntos) => {
+        C!.rutaDibujada = puntos.length >= 2 ? puntos : null;
+        if (C!.estado?.tutorial && !C!.estado.tutorial.omitido && C!.estado.tutorial.paso === 0) {
+          C!.estado.tutorial.paso = 1;
+        }
+      },
+      nivel.maxNodosControl,
+    ),
     visor,
     hud,
     teclado: C?.teclado ?? new Set<string>(),
@@ -442,7 +451,10 @@ canvas.addEventListener('pointermove', (e) => {
     C.mouse.y = (e.clientY - rect.top) / rect.height;
   }
   if (faseActual === 'planificacion' && C) {
-    C.editor.pointerMove(aMundo(e));
+    const p = aMundo(e);
+    C.editor.pointerMove(p);
+    // Actualiza el cursor según si el puntero está sobre la curva o un nodo.
+    canvas.style.cursor = C.editor.cursorParaPunto(p);
   }
 });
 canvas.addEventListener('pointerdown', (e) => {
@@ -562,6 +574,13 @@ function dibujarMundo(t: number, dt: number): void {
 
   for (const f of nivel.fuentes) {
     if (f.tipo === 'agujero') dibujarAgujero(ctx, f, nivel, t);
+  }
+
+  // Rocas (asteroides): forma irregular, marrón/naranja oscuro.
+  if (nivel.rocas.length > 0) {
+    const enVuelo = faseActual === 'vuelo';
+    const tSim = C.estado?.tiempoVuelo ?? 0;
+    dibujarRocas(ctx, nivel.rocas, t, tSim, enVuelo);
   }
 
   // Zonas inestables.
@@ -768,18 +787,12 @@ function lanzarAdvertencia(): void {
   const aviso = overlay.querySelector('#aviso-lanzar') as HTMLElement | null;
   if (!btn || !aviso) return;
   let problema: string | null = null;
-  if (costo && C.estado && costo.simpson > C.estado.combustible) problema = 'El costo de la ruta supera tu combustible';
+  if (costo && C.estado && costo.simpson > C.estado.combustible) {
+    problema = 'El costo de la ruta supera tu combustible';
+  }
+  // Colisión con rocas y horizontes (usando advertenciaRuta que maneja ambas).
   if (!problema) {
-    for (const p of C.rutaDibujada) {
-      for (const f of nivel.fuentes) {
-        if (f.tipo !== 'agujero') continue;
-        if (Math.hypot(p.x - f.x, p.y - f.y) < nivel.radioAgujero) {
-          problema = 'La ruta cruza un horizonte de sucesos';
-          break;
-        }
-      }
-      if (problema) break;
-    }
+    problema = advertenciaRuta(C.rutaDibujada, nivel);
   }
   btn.classList.toggle('advertencia', !!problema);
   aviso.hidden = !problema;

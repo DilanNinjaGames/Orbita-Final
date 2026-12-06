@@ -92,7 +92,12 @@ export function paso(estado: EstadoJuego): void {
     }
   }
 
-  // 5. Reglas: solo el nivel (no el laboratorio) tiene derrota.
+  // 5. Incrementar tiempoVuelo (solo en VUELO, para posición de rocas orbitales).
+  if (estado.fase === 'vuelo') {
+    estado.tiempoVuelo += DT;
+  }
+
+  // 6. Reglas: solo el nivel (no el laboratorio) tiene derrota.
   if (estado.fase === 'vuelo') {
     const veredicto = evaluarReglas(estado);
     if (veredicto.gano !== null) {

@@ -4,11 +4,9 @@ import { construirCampo, evaluarCampo, EPSILON, muestrearMalla } from './campo.j
 describe('construirCampo (potencial de fuentes)', () => {
   it('se hace más negativo al acercarse a la masa (una sola fuente)', () => {
     const f = construirCampo([{ x: 500, y: 400, masa: 1000, tipo: 'agujero' }]);
-    // Tres distancias crecientes al centro de la fuente.
     const cerca = f(520, 400);
     const media = f(700, 400);
     const lejos = f(1500, 400);
-    // −M/√(d²+ε²) decrece en valor absoluto con d ⇒ f aumenta hacia 0.
     expect(cerca).toBeLessThan(media);
     expect(media).toBeLessThan(lejos);
     expect(lejos).toBeLessThan(0);
@@ -29,7 +27,6 @@ describe('construirCampo (potencial de fuentes)', () => {
 
   it('la componente magnética es suave y acotada', () => {
     const f = construirCampo([{ x: 0, y: 0, masa: 500, tipo: 'magnetico' }]);
-    // |500·sin(αx)cos(βy)| ≤ 500 en todas partes.
     for (let x = 0; x < 2000; x += 137) {
       for (let y = 0; y < 2000; y += 173) {
         expect(Math.abs(f(x, y))).toBeLessThanOrEqual(500);
@@ -45,6 +42,38 @@ describe('construirCampo (potencial de fuentes)', () => {
       { x: 800, y: 600, masa: 700, tipo: 'agujero' },
     ]);
     expect(fAB(500, 400)).toBeCloseTo(fA(500, 400) + fB(500, 400), 12);
+  });
+
+  // ── Nuevas pruebas: tipo 'roca' (colina gaussiana) ──────────────────────
+  it("tipo 'roca': máximo en el centro vale exactamente h (masa)", () => {
+    const h = 100, sigma = 80;
+    const f = construirCampo([{ x: 0, y: 0, masa: h, tipo: 'roca', sigma }]);
+    expect(f(0, 0)).toBeCloseTo(h, 10);
+  });
+
+  it("tipo 'roca': a 1σ vale h·exp(−0.5) ≈ 0.6065·h", () => {
+    const h = 100, sigma = 80;
+    const f = construirCampo([{ x: 0, y: 0, masa: h, tipo: 'roca', sigma }]);
+    expect(f(sigma, 0)).toBeCloseTo(h * Math.exp(-0.5), 6);
+  });
+
+  it("tipo 'roca': a 4σ el valor es prácticamente 0 (< 0.001·h)", () => {
+    const h = 100, sigma = 80;
+    const f = construirCampo([{ x: 0, y: 0, masa: h, tipo: 'roca', sigma }]);
+    expect(f(4 * sigma, 0)).toBeLessThan(h * 0.001);
+  });
+
+  it("tipo 'roca': la colina es positiva (eleva f, no la hunde)", () => {
+    const f0 = construirCampo([]);
+    const fR = construirCampo([{ x: 300, y: 300, masa: 150, tipo: 'roca', sigma: 70 }]);
+    expect(fR(300, 300)).toBeGreaterThan(f0(300, 300));
+  });
+
+  it("tipo 'roca': sin sigma usa EPSILON como dispersión (no falla)", () => {
+    // sigma omitido → usa default EPSILON=50
+    const f = construirCampo([{ x: 0, y: 0, masa: 100, tipo: 'roca' }]);
+    expect(Number.isFinite(f(0, 0))).toBe(true);
+    expect(f(0, 0)).toBeCloseTo(100, 10);
   });
 });
 
@@ -68,8 +97,7 @@ describe('muestrearMalla', () => {
   it('el valor muestreado coincide con la evaluación directa', () => {
     const f = construirCampo([{ x: 300, y: 300, masa: 900, tipo: 'agujero' }]);
     const malla = muestrearMalla(f, 0, 0, 400, 400, 40);
-    const col = 5;
-    const fila = 7;
+    const col = 5, fila = 7;
     expect(malla.valores[fila][col]).toBeCloseTo(f(5 * 40, 7 * 40), 12);
   });
 });

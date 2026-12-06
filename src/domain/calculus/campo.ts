@@ -35,7 +35,14 @@ const BETA = 0.006;
  * Para cada agujero negro de masa M_i en (x_i, y_i):
  *   contribución = −M_i / sqrt((x−x_i)² + (y−y_i)² + ε²)
  * Para cada fuente magnética:
- *   contribución = M_i · sin(αx) · cos(βy)   (campo suave, sin singularidades)
+ *   contribución = M_i · sin(αx) · cos(βy)   (campo suave)
+ * Para cada roca de altura h y dispersión σ:
+ *   contribución = h · exp( −((x−xr)²+(y−yr)²) / (2σ²) )
+ *   (colina gaussiana positiva: eleva f cerca de la roca y se ve
+ *    como zona cálida en el mapa de calor).
+ *
+ * Temario: campos escalares, suma de funciones escalares,
+ * gaussiana bidimensional como nivel de superficie.
  */
 export function construirCampo(fuentes: readonly Fuente[]): CampoEscalar {
   return (x: number, y: number): number => {
@@ -46,9 +53,17 @@ export function construirCampo(fuentes: readonly Fuente[]): CampoEscalar {
         const dx = x - fuente.x;
         const dy = y - fuente.y;
         total -= fuente.masa / Math.sqrt(dx * dx + dy * dy + EPSILON * EPSILON);
-      } else {
+      } else if (fuente.tipo === 'magnetico') {
         // componente magnética suave: senos y cosenos
         total += fuente.masa * AMPLITUD_MAGNETICA * Math.sin(ALPHA * x) * Math.cos(BETA * y);
+      } else {
+        // tipo 'roca': colina gaussiana positiva
+        // f_roca = h · exp( −d² / (2σ²) )
+        const sigma = fuente.sigma ?? EPSILON;
+        const dx = x - fuente.x;
+        const dy = y - fuente.y;
+        const d2 = dx * dx + dy * dy;
+        total += fuente.masa * Math.exp(-d2 / (2 * sigma * sigma));
       }
     }
     return total;

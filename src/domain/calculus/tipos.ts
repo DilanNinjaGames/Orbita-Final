@@ -9,14 +9,19 @@ export type Punto = { x: number; y: number };
 
 /**
  * Fuente del campo escalar.
- * - 'agujero': contribución gravitacional −M/√(d²+ε²)
+ * - 'agujero':  contribución gravitacional −M/√(d²+ε²)
  * - 'magnetico': componente suave de senos y cosenos
+ * - 'roca':     colina gaussiana positiva h·exp(−d²/2σ²)
+ *               (eleva f cerca de la roca; visible en el mapa de calor
+ *               como zona cálida y encarece la integral de línea).
+ *               masa = h (altura), sigma = dispersión (px).
  */
 export type Fuente = {
   x: number;
   y: number;
-  masa: number; // M_i: si es 0, la fuente no aporta
-  tipo: 'agujero' | 'magnetico';
+  masa: number;      // M_i / h: si es 0 la fuente no aporta
+  tipo: 'agujero' | 'magnetico' | 'roca';
+  sigma?: number;    // dispersión de la gaussiana (solo tipo 'roca')
 };
 
 /** Nebulosa tóxica: gaussiana 3D de densidad centrada en (x, y) con z=0. */

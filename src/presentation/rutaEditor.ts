@@ -1,50 +1,49 @@
 /**
  * Editor de ruta de PLANIFICACIÓN.
  *
- * Dos modos:
- *  - 'nodos' (por defecto): 4–6 nodos de control colocados sobre la
- *    línea A→B, ARRASTRABLES (mouse o touch, hit radius 24 px). La
- *    curva es una Catmull-Rom (spline cúbica por tramos; equivalente
- *    local a Bézier) muestreada a ~150 puntos.
+ * Modos:
+ *  - 'nodos' (defecto): nodos Catmull-Rom arrastrables.
+ *    - Los extremos A y B son fijos.
+ *    - Clic sobre la CURVA (a < 20 px) inserta un nodo si
+ *      el total < maxNodos. Cursor cambia a 'copy' al acercarse.
  *  - 'trazo': dibujo libre por arrastre.
  *
- * Al cambiar la ruta se llama `alCambiar(polilínea)` con debounce de
- * 80 ms para recalcular el costo en vivo sin saturar.
+ * Al cambiar la ruta se llama `alCambiar(polilínea)` con debounce 80 ms.
  */
 import type { Punto } from '../domain/calculus/tipos.js';
 
 export interface RutaEditor {
-  /** Modo actual. */
-  modo: 'nodos' | 'trazo';
-  /** Polilínea muestreada actual (nodos) o el trazo crudo. */
+  get modo(): 'nodos' | 'trazo';
   polilinea(): Punto[];
-  /** Nodos de control (solo modo nodos). */
   nodos: Punto[];
   dibujar(ctx: CanvasRenderingContext2D, t: number, costoPorSegmento?: (number | null)[]): void;
-  /** Procesa un pointerdown del canvas; true si lo consumió. */
   pointerDown(p: Punto): boolean;
   pointerMove(p: Punto): void;
   pointerUp(): void;
   setModo(m: 'nodos' | 'trazo'): void;
   limpiar(): void;
+  /** Cursor sugerido según la posición del puntero. */
+  cursorParaPunto(p: Punto): 'default' | 'grab' | 'copy' | 'crosshair';
 }
 
 export function crearRutaEditor(
   a: Punto,
   b: Punto,
   alCambiar: (puntos: Punto[]) => void,
+  maxNodos = 6,
 ): RutaEditor {
-  const HIT = 24;
-  const MUESTRAS = 40; // por tramo
+  const HIT = 24;        // radio para agarrar un nodo existente
+  const HIT_CURVA = 20;  // radio para insertar nodo sobre la curva
+  const MUESTRAS = 40;   // segmentos Catmull-Rom por tramo
 
   // Nodos iniciales sobre la recta A→B (extremos fijos).
-  const nInternos = 3;
-  const nodos: Punto[] = [a];
+  const nInternos = Math.max(1, Math.min(maxNodos - 2, 3));
+  const nodos: Punto[] = [{ ...a }];
   for (let i = 1; i <= nInternos; i++) {
     const t = i / (nInternos + 1);
     nodos.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   }
-  nodos.push(b);
+  nodos.push({ ...b });
 
   let modo: 'nodos' | 'trazo' = 'nodos';
   let arrastrandoNodo = -1;
@@ -52,13 +51,12 @@ export function crearRutaEditor(
   let trazo: Punto[] = [];
   let debounce: number | undefined;
 
-  /** Catmull-Rom: P(t) entre p1 y p2 con tangentes m1, m2. */
-  function catmullRom(p0: Punto, p1: Punto, p2: Punto, p3: Punto, t: number): Punto {
-    const t2 = t * t;
-    const t3 = t2 * t;
+  // ── Catmull-Rom ────────────────────────────────────────────────────────────
+  function catmullRom(p0: Punto, p1: Punto, p2: Punto, p3: Punto, tt: number): Punto {
+    const t2 = tt * tt, t3 = t2 * tt;
     return {
-      x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
-      y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+      x: 0.5 * (2*p1.x + (-p0.x+p2.x)*tt + (2*p0.x-5*p1.x+4*p2.x-p3.x)*t2 + (-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
+      y: 0.5 * (2*p1.y + (-p0.y+p2.y)*tt + (2*p0.y-5*p1.y+4*p2.y-p3.y)*t2 + (-p0.y+3*p1.y-3*p2.y+p3.y)*t3),
     };
   }
 
@@ -78,6 +76,26 @@ export function crearRutaEditor(
     return puntos;
   }
 
+  /**
+   * Busca el punto de la polilínea Catmull-Rom más cercano a p.
+   * Devuelve {dist, segmento (índice en nodos para insertar después)}.
+   */
+  function puntoMasCercanoEnCurva(p: Punto): { dist: number; insertarDespues: number } {
+    const puntos = muestrear();
+    let minDist = Infinity;
+    let mejorI = 0;
+    for (let i = 0; i < puntos.length; i++) {
+      const d = Math.hypot(puntos[i].x - p.x, puntos[i].y - p.y);
+      if (d < minDist) { minDist = d; mejorI = i; }
+    }
+    // Calcula en qué tramo de nodos cae el índice de la polilínea.
+    const segmento = Math.min(
+      nodos.length - 2,
+      Math.floor(mejorI / MUESTRAS),
+    );
+    return { dist: minDist, insertarDespues: segmento };
+  }
+
   function notificar(): void {
     if (debounce !== undefined) window.clearTimeout(debounce);
     debounce = window.setTimeout(() => {
@@ -85,52 +103,59 @@ export function crearRutaEditor(
     }, 80);
   }
 
+  // ── Interfaz pública ───────────────────────────────────────────────────────
   return {
-    get modo(): 'nodos' | 'trazo' {
-      return modo;
-    },
+    get modo(): 'nodos' | 'trazo' { return modo; },
     nodos,
+
     polilinea(): Punto[] {
       return modo === 'nodos' ? muestrear() : trazo;
     },
-    setModo(m): void {
-      modo = m;
-      notificar();
-    },
+
+    setModo(m): void { modo = m; notificar(); },
+
     limpiar(): void {
       trazo = [];
-      // Reponer los nodos en línea recta.
-      nodos.forEach((n, i) => {
-        const t = i / (nodos.length - 1);
-        n.x = a.x + (b.x - a.x) * t;
-        n.y = a.y + (b.y - a.y) * t;
-      });
+      // Reponer nodos internos en línea recta, conservando A y B.
+      const n = nodos.length;
+      for (let i = 1; i < n - 1; i++) {
+        const t = i / (n - 1);
+        nodos[i].x = a.x + (b.x - a.x) * t;
+        nodos[i].y = a.y + (b.y - a.y) * t;
+      }
       notificar();
     },
+
     pointerDown(p): boolean {
       if (modo === 'trazo') {
-        dibujandoTrazo = true;
-        trazo = [p];
-        notificar();
-        return true;
+        dibujandoTrazo = true; trazo = [p]; notificar(); return true;
       }
-      // Nodo más cercano dentro del hit radius.
+      // 1. ¿Sobre un nodo existente?
       for (let i = 0; i < nodos.length; i++) {
         if (Math.hypot(nodos[i].x - p.x, nodos[i].y - p.y) < HIT) {
-          // Los extremos (A y B) no se mueven.
-          if (i === 0 || i === nodos.length - 1) return true;
-          arrastrandoNodo = i;
+          if (i !== 0 && i !== nodos.length - 1) arrastrandoNodo = i;
+          return true;
+        }
+      }
+      // 2. ¿Sobre la curva? → insertar nodo si hay espacio.
+      if (nodos.length < maxNodos) {
+        const { dist, insertarDespues } = puntoMasCercanoEnCurva(p);
+        if (dist < HIT_CURVA) {
+          // Insertar nuevo nodo entre insertarDespues e insertarDespues+1.
+          nodos.splice(insertarDespues + 1, 0, { x: p.x, y: p.y });
+          arrastrandoNodo = insertarDespues + 1;
+          notificar();
           return true;
         }
       }
       return false;
     },
+
     pointerMove(p): void {
       if (modo === 'trazo' && dibujandoTrazo) {
         const ultimo = trazo[trazo.length - 1];
         if (!ultimo || Math.hypot(p.x - ultimo.x, p.y - ultimo.y) > 4) {
-          trazo.push(p);
-          notificar();
+          trazo.push(p); notificar();
         }
         return;
       }
@@ -140,10 +165,24 @@ export function crearRutaEditor(
         notificar();
       }
     },
+
     pointerUp(): void {
       arrastrandoNodo = -1;
       dibujandoTrazo = false;
     },
+
+    cursorParaPunto(p): 'default' | 'grab' | 'copy' | 'crosshair' {
+      if (modo === 'trazo') return 'crosshair';
+      for (let i = 1; i < nodos.length - 1; i++) {
+        if (Math.hypot(nodos[i].x - p.x, nodos[i].y - p.y) < HIT) return 'grab';
+      }
+      if (nodos.length < maxNodos) {
+        const { dist } = puntoMasCercanoEnCurva(p);
+        if (dist < HIT_CURVA) return 'copy';
+      }
+      return 'default';
+    },
+
     dibujar(ctx, _t, costoPorSegmento): void {
       if (modo === 'trazo') {
         if (trazo.length >= 2) {
@@ -156,12 +195,11 @@ export function crearRutaEditor(
         }
         return;
       }
-      // Curva por segmentos, coloreada por consumo si hay datos.
       const puntos = muestrear();
       if (puntos.length < 2) return;
+      // Curva coloreada por costo.
       for (let i = 0; i < puntos.length - 1; i++) {
-        const costo = costoPorSegmento?.[i] ?? 0;
-        ctx.strokeStyle = colorCosto(costo);
+        ctx.strokeStyle = colorCosto(costoPorSegmento?.[i] ?? 0);
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(puntos[i].x, puntos[i].y);
@@ -171,19 +209,30 @@ export function crearRutaEditor(
       // Nodos de control.
       for (let i = 0; i < nodos.length; i++) {
         const n = nodos[i];
-        ctx.fillStyle = i === 0 || i === nodos.length - 1 ? 'rgba(127,255,212,0.9)' : 'rgba(255,255,255,0.9)';
+        const esBorde = i === 0 || i === nodos.length - 1;
+        ctx.fillStyle = esBorde ? 'rgba(127,255,212,0.9)' : 'rgba(255,255,255,0.9)';
+        ctx.shadowBlur = esBorde ? 10 : 0;
+        ctx.shadowColor = 'rgba(127,255,212,0.8)';
         ctx.beginPath();
-        ctx.arc(n.x, n.y, i === 0 || i === nodos.length - 1 ? 7 : 6, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, esBorde ? 8 : 6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
         ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
+      }
+      // Indicador de capacidad de nodos.
+      if (nodos.length < maxNodos) {
+        ctx.fillStyle = 'rgba(200,220,255,0.55)';
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`+nodo (clic en curva) ${nodos.length}/${maxNodos}`, 12, 20);
       }
     },
   };
 }
 
-/** Verde (barato) / amarillo / rojo (caro) según t en [0,1]. */
+/** Verde / amarillo / rojo según fracción del integrando en [0,1]. */
 export function colorCosto(t: number): string {
   if (t < 0.33) return 'rgba(80,255,140,0.85)';
   if (t < 0.66) return 'rgba(255,220,80,0.9)';
